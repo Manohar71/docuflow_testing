@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Functionality testing</title>
+<style>
+:root{--side:#f4f4f2;--bg:#fff;--soft:#f7f7f5;--ink:#18181b;--muted:#71717a;--line:#e7e7e4;
+  --Pass:#15803d;--Fail:#dc2626;--Not:#d97706;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh;background:var(--bg);color:var(--ink);font:13.5px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+button.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+:focus-visible{outline:2px solid #6366f1;outline-offset:1px}
+[hidden]{display:none!important}
+
+aside{background:var(--side);border-right:1px solid var(--line);padding:16px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;background:#ecece9;border-radius:10px;padding:9px 10px}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700}
+.brand small{display:block;color:var(--muted);font-size:11px;line-height:1.2}
+.label{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+nav .label{margin:22px 8px 6px}
+nav button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border-color:transparent;padding:6px 10px;margin-bottom:2px}
+nav button.sub{padding-left:26px;color:#52525b}
+nav button[aria-current=true]{background:var(--bg);border-color:var(--line);box-shadow:0 1px 2px #0000000d;color:var(--ink);font-weight:600}
+nav button span:last-child{color:var(--muted);font:12px var(--mono)}
+
+main{min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 28px;border-bottom:1px solid var(--line)}
+.crumbs{color:var(--muted)}.crumbs b{color:var(--ink)}
+#search{width:280px;background:var(--soft)}
+.content{padding:24px 28px 60px;max-width:1180px}
+.head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0}
+.actions{display:flex;gap:8px}
+#login{position:fixed;inset:0;z-index:5;background:var(--side);display:grid;place-items:center;padding:20px}
+#login form{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(360px,100%);display:grid;gap:12px}
+#login label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:12.5px}#login h2{margin:0;font-size:18px}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft)}
+.stat>div{background:var(--bg);border-bottom:1px solid var(--line);border-radius:0 0 12px 12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.stat b{display:block;font:600 24px var(--mono);margin-top:4px}
+.stat footer{padding:6px 14px;font-size:12px;color:var(--muted)}
+.ticks{display:flex;gap:3px;align-items:flex-end;height:32px}
+.ticks i{width:2px;height:60%;background:#dcdcd8;border-radius:2px}
+.ticks i.on{height:100%;background:var(--c,var(--ink))}
+
+.panel{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
+.seg{display:flex;background:#ecece9;border-radius:9px;padding:3px}
+.seg button{border:0;background:none;padding:3px 12px;font-size:12.5px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #00000014}
+.row{display:grid;grid-template-columns:70px minmax(0,1fr) 110px 110px 24px;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}
+.row.th{padding:7px 14px}
+details:last-child summary,details:last-child .body{border-bottom:0}
+summary.row{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary.row:hover,details[open] summary{background:var(--soft)}
+.id,.when{font:12px var(--mono);color:var(--muted)}
+.name{font-weight:600}.name small{display:block;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details[open] .name small{white-space:normal}
+.pill{display:inline-flex;align-items:center;gap:6px;justify-self:start;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600;color:var(--c)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+.Pass{--c:var(--Pass)}.Fail{--c:var(--Fail)}.Not{--c:var(--Not)}
+.chev{color:var(--muted);transition:transform .15s}details[open] .chev{transform:rotate(90deg)}
+.body{padding:16px 14px 16px 96px;border-bottom:1px solid var(--line);background:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.col{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;overflow-wrap:anywhere}
+.col.Result{border-top:2px solid var(--c)}
+.col .label{display:block;margin-bottom:6px}.col p{margin:0}.col ol{margin:0;padding-left:18px}
+.by{margin-top:10px;font-size:12px;color:var(--muted)}
+.mark{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}.mark input[name=actual]{flex:1;min-width:220px}
+.mark .shots,.mark .error{flex-basis:100%}
+.error{margin:0;color:var(--Fail)}.error:empty{display:none}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.thumb{padding:0;overflow:hidden}.thumb img{display:block;width:180px;height:110px;object-fit:cover}
+#zoom{width:auto;max-width:94vw}#zoom img{display:block;max-width:94vw;max-height:90vh;cursor:zoom-out}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(620px,92vw);color:var(--ink);box-shadow:0 20px 60px #0003}
+dialog::backdrop{background:#18181b66}
+dialog form{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:20px}
+dialog h2{margin:0;font-size:17px;grid-column:1/-1}
+dialog label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:12.5px}
+dialog .wide{grid-column:1/-1}
+dialog .end{display:flex;justify-content:flex-end;gap:8px}
+code{font:12px var(--mono);background:var(--side);padding:2px 6px;border-radius:5px}
+
+@media(max-width:900px){body{display:block}aside{position:static;height:auto}.stats{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}.body{padding-left:14px}#search{width:160px}.row{grid-template-columns:50px minmax(0,1fr) 90px 16px}.when{display:none}}
+@media print{body{display:block}aside,.top,.actions,.seg,.mark{display:none}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <form>
+    <h2>Functionality testing</h2>
+    <label>Email<input name="email" type="email" required autocomplete="username"></label>
+    <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+    <p class="error" role="alert"></p>
+    <button class="dark">Sign in</button>
+  </form>
+</div>
+<aside>
+  <div class="brand"><div class="logo">D</div><div><small>DocuFlow</small><b>Functionality testing</b></div></div>
+  <nav id="nav" aria-label="Categories"></nav>
+</aside>
+<main>
+  <div class="top">
+    <div class="crumbs" id="crumbs"></div>
+    <input id="search" type="search" placeholder="Search test cases" aria-label="Search test cases">
+  </div>
+  <div class="content">
+    <div class="head">
+      <h1 id="title"></h1>
+      <div class="actions"><button id="signout">Sign out</button><button id="csv">Export CSV</button><button class="dark" id="add">+ Add test</button></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="panel">
+      <div class="bar"><span class="label">Test cases</span><div class="seg" id="seg"></div></div>
+      <div class="row th label"><span>ID</span><span>Test case</span><span>Status</span><span class="when">Date</span><span></span></div>
+      <div id="rows"></div>
+    </div>
+  </div>
+</main>
+
+<dialog id="dialog">
+  <form data-path="/add">
+    <h2>Add test</h2>
+    <label>Category<input name="category" list="categories" required></label>
+    <label>Sub-category (feature)<input name="feature" list="features" required></label>
+    <label class="wide">What are you testing?<input name="what" required></label>
+    <label class="wide">Explain it in simple words<input name="about" required></label>
+    <label class="wide">Clicks you made, one per line<textarea name="steps" rows="4" required placeholder="Opened My Flows&#10;Clicked Continue"></textarea></label>
+    <label class="wide">What you expected<textarea name="expected" rows="2" required></textarea></label>
+    <label class="wide">What actually happened<textarea name="actual" rows="2" required></textarea></label>
+    <label class="wide">Result<select name="status" required><option value="">Choose…</option><option>Pass</option><option>Fail</option></select></label>
+    <label class="wide shots" hidden>Screenshots (optional, up to 3)<input type="file" accept="image/png,image/jpeg" multiple></label>
+    <datalist id="categories"></datalist><datalist id="features"></datalist>
+    <p class="wide error" role="alert"></p>
+    <div class="wide end"><button type="button" data-close>Cancel</button><button class="dark">Save test</button></div>
+  </form>
+</dialog>
+
+<dialog id="zoom"><img alt="Screenshot"></dialog>
+
+<script>
+// The publishable key is meant to be public: the database rules decide who can read and add (setup.sql)
+const URL_BASE = 'https://ccrzfmqssnbtcceuieqs.supabase.co'
+const KEY = 'sb_publishable_z6Id2UUBwVCuvQ7_cSIxsA_8s9cgQjv'
+let tests = [], session = JSON.parse(localStorage.getItem('testing-session') || 'null')
+
+const keep = value => { session = value; localStorage.setItem('testing-session', JSON.stringify(value)) }
+
+async function call(path, { body, headers, ...options } = {}) {
+  const reply = await fetch(URL_BASE + path, {
+    ...options,
+    method: body ? 'POST' : 'GET',
+    headers: { apikey: KEY, 'Content-Type': 'application/json', ...(session && { Authorization: `Bearer ${session.access_token}` }), ...headers },
+    body: body && JSON.stringify(body),
+  })
+  const data = await reply.json().catch(() => null)
+  if (!reply.ok) throw Object.assign(new Error(data?.message || data?.error_description || data?.msg || reply.statusText), { status: reply.status })
+  return data
+}
+
+// Signed-in requests renew an expired session once, then fall back to the sign-in screen
+async function api(path, options) {
+  try {
+    return await call(path, options)
+  } catch (error) {
+    if (error.status !== 401) throw error
+    try {
+      const token = session.refresh_token
+      session = null
+      keep(await call('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: token } }))
+    } catch {
+      keep(null)
+      $('login').hidden = false
+      throw new Error('Please sign in again.')
+    }
+    return call(path, options)
+  }
+}
+
+// Screenshots are not loaded here; they are fetched when a test is opened
+async function load() {
+  const rows = await api('/rest/v1/tests?select=*,runs(id,status,actual,tester,created_at)&order=created_at&runs.order=created_at.desc&runs.limit=1')
+  tests = rows.map(({ runs, ...test }, i) => ({
+    ...test, no: i + 1, status: 'Not run', actual: '', tester: '',
+    ...(runs[0] && { run: runs[0].id, status: runs[0].status, actual: runs[0].actual, tester: runs[0].tester }),
+    date: (runs[0]?.created_at || test.created_at).slice(0, 10),
+  }))
+  $('login').hidden = true
+  draw()
+}
+
+async function push(form, shots) {
+  const value = name => form.elements[name].value.trim()
+  const result = { status: value('status'), actual: value('actual'), screenshots: shots }
+  if (!result.actual) throw new Error('Fill in every field.')
+  let id = form.dataset.path === '/mark' ? value('id') : null
+  if (!id) {
+    const test = Object.fromEntries(['category', 'feature', 'what', 'about', 'expected'].map(n => [n, value(n)]))
+    test.steps = value('steps').split('\n').map(s => s.trim()).filter(Boolean)
+    id = (await api('/rest/v1/tests', { body: test, headers: { Prefer: 'return=representation' } }))[0].id
+  }
+  await api('/rest/v1/runs', { body: { ...result, test_id: id }, headers: { Prefer: 'return=representation' } })
+}
+const $ = id => document.getElementById(id)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const kind = s => s.split(' ')[0]
+const STATUSES = ['Pass', 'Fail', 'Not run']
+let pick = { category: '', feature: '' }, status = '', query = ''
+
+const scoped = () => tests.filter(t => (!pick.category || t.category === pick.category) && (!pick.feature || t.feature === pick.feature))
+const shown = () => scoped().filter(t => (!status || t.status === status) &&
+  [t.what, t.about, t.expected, t.actual, ...(t.steps || [])].join(' ').toLowerCase().includes(query))
+
+function navButton(label, category, feature, count, sub) {
+  const on = pick.category === category && pick.feature === feature
+  return `<button class="${sub ? 'sub' : ''}" aria-current="${on}" data-c="${esc(category)}" data-f="${esc(feature)}"><span>${esc(label)}</span><span>${count}</span></button>`
+}
+
+function ticks(n, total, colour) {
+  const on = total ? Math.round(n / total * 8) || (n ? 1 : 0) : 0
+  return `<span class="ticks" style="--c:${colour}">${Array.from({ length: 8 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span>`
+}
+
+function testRow(t) {
+  const steps = t.steps?.length ? `<ol>${t.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : `<p>${esc(t.input) || '–'}</p>`
+  const form = `<form class="mark" data-path="/mark"><input type="hidden" name="id" value="${esc(t.id)}">
+    <select name="status" aria-label="Result" required><option value="">Result…</option><option>Pass</option><option>Fail</option></select>
+    <input name="actual" aria-label="What actually happened" placeholder="What actually happened" required>
+    <button class="dark">Save result</button>
+    <label class="shots" hidden>Screenshots (optional, up to 3) <input type="file" accept="image/png,image/jpeg" multiple></label>
+    <p class="error" role="alert"></p></form>`
+  return `<details data-run="${esc(t.run)}"><summary class="row"><span class="id">TC-${String(t.no).padStart(2, '0')}</span>
+    <span class="name">${esc(t.what)}<small>${esc(t.about)}</small></span><span class="pill ${kind(t.status)}">${t.status}</span>
+    <span class="when">${esc(t.date)}</span><span class="chev">›</span></summary>
+    <div class="body"><div class="cols">
+      <div class="col"><span class="label">Steps</span>${steps}</div>
+      <div class="col"><span class="label">Expected</span><p>${esc(t.expected)}</p></div>
+      <div class="col Result ${kind(t.status)}"><span class="label">Actual</span><p>${esc(t.actual) || '–'}</p></div>
+    </div><div class="by">Tested by ${esc(t.tester) || 'someone'}</div><div class="thumbs"></div>${form}</div></details>`
+}
+
+function draw() {
+  const categories = [...new Set(tests.map(t => t.category))]
+  $('nav').innerHTML = '<div class="label">Overview</div>' + navButton('All tests', '', '', tests.length) +
+    '<div class="label">Categories</div>' + categories.map(c => {
+      const inside = tests.filter(t => t.category === c)
+      return navButton(c, c, '', inside.length) + [...new Set(inside.map(t => t.feature))]
+        .map(f => navButton(f, c, f, inside.filter(t => t.feature === f).length, true)).join('')
+    }).join('')
+
+  const path = ['Functionality testing', pick.category, pick.feature].filter(Boolean)
+  $('crumbs').innerHTML = path.map((p, i) => i === path.length - 1 ? `<b>${esc(p)}</b>` : esc(p)).join(' › ')
+  $('title').textContent = pick.feature || pick.category || 'Functionality testing'
+
+  const all = scoped(), count = s => all.filter(t => t.status === s).length
+  const card = (label, value, n, colour, note) => `<div class="stat"><div><span><span class="label">${label}</span><b>${value}</b></span>${ticks(n, all.length, colour)}</div><footer>${note}</footer></div>`
+  const percent = n => all.length ? Math.round(n / all.length * 100) + '%' : '0%'
+  $('stats').innerHTML = card('Total tests', all.length, all.length, 'var(--ink)', `${new Set(all.map(t => t.feature)).size} feature(s)`) +
+    card('Passed', count('Pass'), count('Pass'), 'var(--Pass)', `${percent(count('Pass'))} of tests`) +
+    card('Failed', count('Fail'), count('Fail'), 'var(--Fail)', `${percent(count('Fail'))} of tests`) +
+    card('Not run', count('Not run'), count('Not run'), 'var(--Not)', `${percent(count('Not run'))} of tests`)
+
+  $('seg').innerHTML = ['', ...STATUSES].map(s => `<button aria-pressed="${s === status}" data-s="${s}">${s || 'All'}</button>`).join('')
+  $('rows').innerHTML = shown().map(testRow).join('') || '<div class="empty">No test cases here.</div>'
+
+  const options = list => [...new Set(list)].map(v => `<option value="${esc(v)}">`).join('')
+  $('categories').innerHTML = options(categories)
+  $('features').innerHTML = options(tests.map(t => t.feature))
+}
+
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) { pick = { category: b.dataset.c, feature: b.dataset.f }; draw() } }
+$('seg').onclick = e => { const b = e.target.closest('button'); if (b) { status = b.dataset.s; draw() } }
+$('search').oninput = e => { query = e.target.value.toLowerCase(); draw() }
+
+const dialog = $('dialog')
+$('add').onclick = () => dialog.showModal()
+dialog.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dialog.close())
+
+$('csv').onclick = () => {
+  const keys = ['category', 'feature', 'what', 'about', 'steps', 'expected', 'actual', 'status', 'tester', 'date']
+  // A leading = + - @ would run as a formula when the file is opened in Excel
+  const cell = v => { const s = [].concat(v ?? '').join(' | '); return `"${(/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"` }
+  const text = [keys.join(','), ...shown().map(t => keys.map(k => cell(t[k])).join(','))].join('\r\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }))
+  a.download = 'functionality-testing.csv'
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+// Screenshots only for a failed test
+document.addEventListener('change', e => {
+  if (e.target.name === 'status') e.target.form.querySelector('.shots').hidden = e.target.value !== 'Fail'
+})
+
+// Shrunk before sending, so three full-screen captures stay small
+async function shrink(file) {
+  const image = await createImageBitmap(file)
+  const scale = Math.min(1, 1400 / image.width)
+  const canvas = Object.assign(document.createElement('canvas'), { width: image.width * scale, height: image.height * scale })
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.8)
+}
+
+document.addEventListener('submit', async e => {
+  const form = e.target
+  e.preventDefault()
+  if (!form.dataset.path) return
+  const error = form.querySelector('.error'), button = form.querySelector('.dark')
+  const files = form.status.value === 'Fail' ? [...form.querySelector('[type=file]').files] : []
+  if (files.length > 3) { error.textContent = 'Choose at most 3 screenshots.'; return }
+  button.disabled = true
+  try {
+    await push(form, await Promise.all(files.map(shrink)))
+    form.reset()
+    form.querySelector('.shots').hidden = true
+    dialog.close()
+    await load()
+    button.disabled = false
+  } catch (problem) {
+    error.textContent = `Not saved: ${problem.message}`
+    button.disabled = false
+  }
+})
+
+$('rows').addEventListener('click', e => {
+  const thumb = e.target.closest('.thumb')
+  if (thumb) { $('zoom').querySelector('img').src = thumb.firstChild.src; $('zoom').showModal() }
+})
+$('zoom').onclick = () => $('zoom').close()
+
+$('rows').addEventListener('toggle', async e => {
+  const row = e.target, box = row.querySelector('.thumbs')
+  if (!row.open || box.childElementCount || row.dataset.run === 'undefined') return
+  const [run] = await api(`/rest/v1/runs?id=eq.${encodeURIComponent(row.dataset.run)}&select=screenshots`)
+  box.innerHTML = (run?.screenshots || []).map((src, i) => `<button type="button" class="thumb"><img src="${esc(src)}" alt="Screenshot ${i + 1}"></button>`).join('')
+}, true)
+
+$('login').querySelector('form').onsubmit = async e => {
+  e.preventDefault()
+  const form = e.target, error = form.querySelector('.error')
+  try {
+    error.textContent = ''
+    session = null
+    keep(await call('/auth/v1/token?grant_type=password', { body: { email: form.email.value, password: form.password.value } }))
+    form.reset()
+    await load()
+  } catch (problem) {
+    error.textContent = problem.message
+  }
+}
+$('signout').onclick = () => { keep(null); location.reload() }
+
+draw()
+if (session) load().catch(problem => { $('login').hidden = false; $('login').querySelector('.error').textContent = problem.message })
+else $('login').hidden = false
+</script>
+</body>
+</html>
