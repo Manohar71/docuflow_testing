@@ -23,6 +23,7 @@ aside{background:var(--side);border-right:1px solid var(--line);padding:16px 14p
 .label{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 nav .label{margin:22px 8px 6px}
 nav button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border-color:transparent;padding:6px 10px;margin-bottom:2px}
+nav .cat{display:flex}nav button.fold{width:auto;padding:6px 4px;color:var(--muted)}
 nav button.sub{padding-left:26px;color:#52525b}
 nav button[aria-current=true]{background:var(--bg);border-color:var(--line);box-shadow:0 1px 2px #0000000d;color:var(--ink);font-weight:600}
 nav button span:last-child{color:var(--muted);font:12px var(--mono)}
@@ -70,6 +71,7 @@ details[open] .name small{white-space:normal}
 .col{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;overflow-wrap:anywhere}
 .col.Result{border-top:2px solid var(--c)}
 .col .label{display:block;margin-bottom:6px}.col p{margin:0}.col ol{margin:0;padding-left:18px}
+.history{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .by{margin-top:10px;font-size:12px;color:var(--muted)}
 .mark{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}.mark input[name=actual]{flex:1;min-width:220px}
 .mark .shots,.mark .error{flex-basis:100%}
@@ -185,12 +187,15 @@ async function api(path, options) {
 
 // Screenshots are not loaded here; they are fetched when a test is opened
 async function load() {
-  const rows = await api('/rest/v1/tests?select=*,runs(id,status,actual,tester,created_at)&order=created_at&runs.order=created_at.desc&runs.limit=1')
-  tests = rows.map(({ runs, ...test }, i) => ({
-    ...test, no: i + 1, status: 'Not run', actual: '', tester: '',
-    ...(runs[0] && { run: runs[0].id, status: runs[0].status, actual: runs[0].actual, tester: runs[0].tester }),
-    date: (runs[0]?.created_at || test.created_at).slice(0, 10),
-  }))
+  const rows = await api('/rest/v1/tests?select=*,runs(id,status,actual,tester,created_at)&order=created_at&runs.order=created_at')
+  tests = rows.map(({ runs, ...test }, i) => {
+    const last = runs.at(-1)
+    return {
+      ...test, runs, no: i + 1, status: 'Not run', actual: '', tester: '',
+      ...(last && { run: last.id, status: last.status, actual: last.actual, tester: last.tester }),
+      date: (last?.created_at || test.created_at).slice(0, 10),
+    }
+  })
   $('login').hidden = true
   draw()
 }
@@ -212,6 +217,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const kind = s => s.split(' ')[0]
 const STATUSES = ['Pass', 'Fail', 'Not run']
 let pick = { category: '', feature: '' }, status = '', query = ''
+const closed = new Set()  // categories folded in the sidebar
 
 const scoped = () => tests.filter(t => (!pick.category || t.category === pick.category) && (!pick.feature || t.feature === pick.feature))
 const shown = () => scoped().filter(t => (!status || t.status === status) &&
@@ -235,6 +241,7 @@ function testRow(t) {
     <button class="dark">Save result</button>
     <label class="shots" hidden>Screenshots (optional, up to 3) <input type="file" accept="image/png,image/jpeg" multiple></label>
     <p class="error" role="alert"></p></form>`
+  const history = (t.runs || []).map(r => `<span class="pill ${kind(r.status)}">${esc(r.status)} · ${esc(new Date(r.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}</span>`).join('<span>→</span>')
   return `<details data-run="${esc(t.run)}"><summary class="row"><span class="id">TC-${String(t.no).padStart(2, '0')}</span>
     <span class="name">${esc(t.what)}<small>${esc(t.about)}</small></span><span class="pill ${kind(t.status)}">${t.status}</span>
     <span class="when">${esc(t.date)}</span><span class="chev">›</span></summary>
@@ -242,7 +249,7 @@ function testRow(t) {
       <div class="col"><span class="label">Steps</span>${steps}</div>
       <div class="col"><span class="label">Expected</span><p>${esc(t.expected)}</p></div>
       <div class="col Result ${kind(t.status)}"><span class="label">Actual</span><p>${esc(t.actual) || '–'}</p></div>
-    </div><div class="by">Tested by ${esc(t.tester) || 'someone'}</div><div class="thumbs"></div>${form}</div></details>`
+    </div><div class="by">Tested by ${esc(t.tester) || 'someone'}</div>${history && `<div class="history"><span class="label">History</span>${history}</div>`}<div class="thumbs"></div>${form}</div></details>`
 }
 
 function draw() {
@@ -250,8 +257,10 @@ function draw() {
   $('nav').innerHTML = '<div class="label">Overview</div>' + navButton('All tests', '', '', tests.length) +
     '<div class="label">Categories</div>' + categories.map(c => {
       const inside = tests.filter(t => t.category === c)
-      return navButton(c, c, '', inside.length) + [...new Set(inside.map(t => t.feature))]
-        .map(f => navButton(f, c, f, inside.filter(t => t.feature === f).length, true)).join('')
+      const open = !closed.has(c)
+      const fold = `<button class="fold" data-fold="${esc(c)}" aria-expanded="${open}" aria-label="${open ? 'Collapse' : 'Expand'} ${esc(c)}">${open ? '▾' : '▸'}</button>`
+      return `<div class="cat">${fold}${navButton(c, c, '', inside.length)}</div>` + (open ? [...new Set(inside.map(t => t.feature))]
+        .map(f => navButton(f, c, f, inside.filter(t => t.feature === f).length, true)).join('') : '')
     }).join('')
 
   const path = ['Functionality testing', pick.category, pick.feature].filter(Boolean)
@@ -274,7 +283,14 @@ function draw() {
   $('features').innerHTML = options(tests.map(t => t.feature))
 }
 
-$('nav').onclick = e => { const b = e.target.closest('button'); if (b) { pick = { category: b.dataset.c, feature: b.dataset.f }; draw() } }
+$('nav').onclick = e => {
+  const b = e.target.closest('button')
+  if (!b) return
+  const c = b.dataset.fold
+  if (c === undefined) pick = { category: b.dataset.c, feature: b.dataset.f }
+  else if (!closed.delete(c)) closed.add(c)
+  draw()
+}
 $('seg').onclick = e => { const b = e.target.closest('button'); if (b) { status = b.dataset.s; draw() } }
 $('search').oninput = e => { query = e.target.value.toLowerCase(); draw() }
 
